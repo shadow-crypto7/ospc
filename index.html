@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OSPC - Overall Standings Point Calculator</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Orbitron:wght@700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #0b0f19; --card: #151c2c; --accent: #3b82f6; --gold: #f59e0b; --green: #10b981; --red: #ef4444; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    header { background: var(--card); padding: 10px 14px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .ospc-badge { background: #ffffff; padding: 4px 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .brand-text h1 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 1px; color: #38bdf8; line-height: 1.1; }
+    .brand-text span { font-size: 10px; color: var(--muted); display: block; }
+    .stage-bar { background: #0f172a; padding: 8px 14px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 8px; }
+    .stage-bar select { flex: 1; padding: 7px 10px; font-size: 13px; font-weight: 700; background: #1e293b; border: 1px solid #334155; color: #38bdf8; border-radius: 6px; }
+    .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #1e293b; position: sticky; top: 56px; z-index: 9; overflow-x: auto; }
+    .tab { flex: 1; padding: 11px 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+    .tab.active { color: #38bdf8; border-bottom-color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
+    .section { display: none; padding: 12px; max-width: 740px; margin: auto; }
+    .section.active { display: block; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #1e293b; }
+    .card h3 { margin: 0 0 10px 0; font-size: 14px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; font-weight: 600; }
+    input, select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 13px; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row > * { flex: 1; }
+    button { padding: 10px 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; color: white; background: var(--accent); margin-top: 10px; width: 100%; }
+    button:active { transform: scale(0.98); }
+    .btn-green { background: var(--green); }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-red { background: var(--red); }
+    .btn-dark { background: #334155; }
+    .btn-sm { width: auto; padding: 6px 10px; margin: 0; font-size: 12px; }
+    .team-item { display: flex; align-items: center; justify-content: space-between; padding: 9px; background: #0f172a; border-radius: 8px; margin-bottom: 8px; gap: 8px; }
+    .team-left { display: flex; align-items: center; gap: 10px; }
+    .logo-thumb { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #334155; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; overflow: hidden; flex-shrink: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 4px; text-align: center; border-bottom: 1px solid #1e293b; }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+    td.team-col { text-align: left; display: flex; align-items: center; gap: 6px; font-weight: 700; }
+    canvas { width: 100%; height: auto; border-radius: 8px; border: 2px solid #38bdf8; background: #000; margin-top: 8px; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .drag-badge { display: block; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 8px; text-align: center; }
+    .mvp-pill { background: linear-gradient(90deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05)); border: 1px solid rgba(245,158,11,0.5); padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="ospc-badge" title="OSPC Logo">
+      <!-- Vector reproduction of your geometric OSPC logo -->
+      <svg width="54" height="22" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="25" width="38" height="38" stroke="#000" stroke-width="10"/>
+        <path d="M98 14L68 35L94 62L62 84" stroke="#000" stroke-width="10" stroke-linecap="square"/>
+        <path d="M112 25H150V63H112" stroke="#000" stroke-width="10"/>
+        <path d="M128 42V82" stroke="#000" stroke-width="10"/>
+        <path d="M210 25H172V63H210" stroke="#000" stroke-width="10"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>OSPC</h1>
+      <span>Overall Standings Point Calculator</span>
+    </div>
+  </div>
+  <button class="btn-dark btn-sm" onclick="exportBackup()">⬇ Backup</button>
+</header>
+
+<div class="stage-bar">
+  <span style="font-size:11px; color:var(--muted); font-weight:700;">STAGE:</span>
+  <select id="stageSelect" onchange="changeStage()"></select>
+  <button class="btn-sm" onclick="addStage()">+ Stage</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('teams', this)">1. Teams</div>
+  <div class="tab" onclick="switchTab('match', this)">2. Match & MVP</div>
+  <div class="tab" onclick="switchTab('standings', this)">3. Standings</div>
+  <div class="tab" onclick="switchTab('poster', this)">4. Canva Table</div>
+  <div class="tab" onclick="switchTab('cert', this)">5. Certificate</div>
+</div>
+
+<!-- TAB 1: TEAMS & RULES -->
+<div id="teams" class="section active">
+  <div class="card">
+    <h3>Tournament Rules & Point System</h3>
+    <label>Tournament Title</label>
+    <input type="text" id="tourneyName" value="OSPC CHAMPIONSHIP S1" onchange="saveAll()">
+    <div class="grid-2">
+      <div>
+        <label>Points per Kill</label>
+        <input type="number" id="killPts" value="1" onchange="saveAll()">
+      </div>
+      <div>
+        <label>Placement Pts (1st to 12th)</label>
+        <input type="text" id="placePts" value="12,9,8,7,6,5,4,3,2,1,0,0" onchange="saveAll()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Add Participant / Team</h3>
+    <label>Team / Player Name</label>
+    <input type="text" id="newTeamName" placeholder="e.g. TEAM SOUL">
+    <label>Team Logo (Pick from Gallery)</label>
+    <input type="file" id="newTeamLogo" accept="image/*">
+    <button onclick="addTeam()">+ Add Participant</button>
+  </div>
+
+  <div class="card">
+    <h3>Registered Teams (<span id="teamCount">0</span>)</h3>
+    <div id="teamList"></div>
+  </div>
+
+  <div class="card">
+    <h3>Backup & Restore Data</h3>
+    <div class="grid-2">
+      <button class="btn-dark" style="margin-top:0;" onclick="exportBackup()">💾 Export JSON Backup</button>
+      <label style="margin:0; background:#334155; color:white; padding:10px; border-radius:8px; text-align:center; font-size:13px; font-weight:700; cursor:pointer;">
+        📂 Import Backup
+        <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)">
+      </label>
+    </div>
+    <button class="btn-red" onclick="clearAllData()">Reset All OSPC Data</button>
+  </div>
+</div>
+
+<!-- TAB 2: ADD MATCH & MVP -->
+<div id="match" class="section">
+  <div class="card">
+    <h3>Log Match Results (<span id="currentStageLabel">Group A</span>)</h3>
+    <p style="font-size:11px; color:var(--muted); margin:0 0 8px 0;">Enter Rank (#1, #2...) and Team Kills. Optional: log Top Fragger / MVP player name & kills for this match.</p>
+    <div id="matchEntryList"></div>
+    
+    <div style="border-top:1px solid #1e293b; margin-top:10px; padding-top:8px;">
+      <label style="color:var(--gold);">⭐ Match Top Fragger / MVP (Optional)</label>
+      <div class="grid-3">
+        <input type="text" id="mvpPlayerName" placeholder="Player IGN">
+        <select id="mvpPlayerTeam"></select>
+        <input type="number" id="mvpPlayerKills" placeholder="Kills">
+      </div>
+    </div>
+
+    <button class="btn-green" onclick="submitMatch()">Save Match & Update Standings</button>
+  </div>
+
+  <div class="card">
+    <h3>Match History (<span id="matchCount">0</span> Matches)</h3>
+    <div id="matchHistory"></div>
+  </div>
+</div>
+
+<!-- TAB 3: OVERALL STANDINGS & MVP -->
+<div id="standings" class="section">
+  <div class="mvp-pill" id="mvpBanner">
+    <div>
+      <div style="font-size:10px; color:var(--gold); font-weight:800;">⭐ CURRENT TOURNAMENT MVP</div>
+      <div style="font-size:15px; font-weight:800;" id="topMvpName">No MVP logged yet</div>
+    </div>
+    <div style="font-size:16px; font-weight:900; color:var(--gold);" id="topMvpKills">0 KILLS</div>
+  </div>
+
+  <div class="card">
+    <h3>Point Table — <span id="standingsStageTitle">Group A</span></h3>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th style="text-align:left;">Team</th>
+            <th>M</th>
+            <th>Win</th>
+            <th>Place</th>
+            <th>Kills</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: CANVA POINT TABLE STUDIO -->
+<div id="poster" class="section">
+  <div class="card">
+    <h3>Canva Point Table Generator</h3>
+    <input type="file" id="tableTemplateInput" accept="image/*" onchange="loadTemplate(event, 'table')">
+    
+    <div class="drag-badge" id="tableDragStatus">👆 Touch & drag any column, rank #, header, or row vertically/horizontally</div>
+    <canvas id="tableCanvas" width="1080" height="1350"></canvas>
+
+    <div class="grid-2">
+      <div><label>Row Spacing (%)</label><input type="number" id="tRowGap" value="5.5" step="0.2" oninput="renderTablePoster()"></div>
+      <div><label>Font Size (px)</label><input type="number" id="tFontSize" value="28" oninput="renderTablePoster()"></div>
+      <div>
+        <label>Font Style</label>
+        <select id="tFontFamily" onchange="renderTablePoster()">
+          <option value="sans-serif">Modern Bold</option>
+          <option value="'Oswald', sans-serif">Esports Condensed</option>
+          <option value="'Orbitron', sans-serif">Sci-Fi / Cyber</option>
+          <option value="'Anton', sans-serif">Heavy Impact</option>
+        </select>
+      </div>
+      <div><label>Text Color</label><input type="color" id="tColor" value="#ffffff" oninput="renderTablePoster()"></div>
+    </div>
+
+    <div class="row" style="margin-top:8px;">
+      <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+        <input type="checkbox" id="tShowRank" checked onchange="renderTablePoster()" style="width:auto;"> Rank (#1)
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+        <input type="checkbox" id="tShowMatches" checked onchange="renderTablePoster()" style="width:auto;"> Matches (M)
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+        <input type="checkbox" id="tShadow" checked onchange="renderTablePoster()" style="width:auto;"> Drop Shadow
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <button class="btn-green" onclick="saveLayoutPreset()">💾 Save Layout</button>
+      <button class="btn-dark" onclick="shareCanvas('tableCanvas', 'OSPC_Point_Table.png')">📤 Share Image</button>
+    </div>
+    <button class="btn-gold" onclick="downloadCanvas('tableCanvas', 'OSPC_Point_Table.png')">⬇ Download Point Table PNG</button>
+  </div>
+</div>
+
+<!-- TAB 5: CANVA CERTIFICATE STUDIO -->
+<div id="cert" class="section">
+  <div class="card">
+    <h3>Canva Certificate Generator</h3>
+    <input type="file" id="certTemplateInput" accept="image/*" onchange="loadTemplate(event, 'cert')">
+    
+    <div class="grid-2">
+      <div>
+        <label>Certificate Type</label>
+        <select id="certMode" onchange="updateCertRecipientList()">
+          <option value="team">Team / Winner Award</option>
+          <option value="mvp">Individual MVP Award</option>
+        </select>
+      </div>
+      <div>
+        <label>Select Recipient</label>
+        <select id="certTeamSelect" onchange="renderCert()"></select>
+      </div>
+    </div>
+
+    <label>Award Title / Subtitle</label>
+    <input type="text" id="certAward" value="CHAMPIONS - 1ST PLACE" oninput="renderCert()">
+
+    <div class="drag-badge" id="certDragStatus">👆 Touch & drag Logo, Name, or Award Title on the preview</div>
+    <canvas id="certCanvas" width="1920" height="1080"></canvas>
+
+    <div class="grid-2">
+      <div><label>Logo Size (px)</label><input type="number" id="cLogoSize" value="160" oninput="renderCert()"></div>
+      <div><label>Font Size (px)</label><input type="number" id="cFontSize" value="56" oninput="renderCert()"></div>
+      <div>
+        <label>Font Style</label>
+        <select id="cFontFamily" onchange="renderCert()">
+          <option value="'Orbitron', sans-serif">Sci-Fi / Cyber</option>
+          <option value="'Oswald', sans-serif">Esports Condensed</option>
+          <option value="'Anton', sans-serif">Heavy Impact</option>
+          <option value="sans-serif">Modern Bold</option>
+        </select>
+      </div>
+      <div><label>Text Color</label><input type="color" id="cColor" value="#fbbf24" oninput="renderCert()"></div>
+    </div>
+
+    <div class="grid-2">
+      <button class="btn-green" onclick="saveLayoutPreset()">💾 Save Layout</button>
+      <button class="btn-dark" onclick="shareCanvas('certCanvas', 'OSPC_Certificate.png')">📤 Share Image</button>
+    </div>
+    <button class="btn-gold" onclick="downloadCanvas('certCanvas', 'OSPC_Certificate.png')">⬇ Download Certificate PNG</button>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_LAYOUT = {
+    tStartY: 28, tRowGap: 5.5,
+    tRankX: 9, tLogoX: 17, tNameX: 24, tMatchX: 52, tWinX: 60, tPlaceX: 70, tKillX: 80, tTotalX: 90,
+    tHeaderX: 50, tHeaderY: 16,
+    tFontSize: 28, tColor: '#ffffff', tFontFamily: 'sans-serif',
+    tShowRank: true, tShowMatches: true, tShadow: true,
+    cLogoX: 50, cLogoY: 36, cLogoSize: 160,
+    cNameX: 50, cNameY: 54,
+    cAwardX: 50, cAwardY: 64,
+    cFontSize: 56, cColor: '#fbbf24', cFontFamily: "'Orbitron', sans-serif"
+  };
+
+  let state = JSON.parse(localStorage.getItem('ospcDataV2')) || {
+    tourneyName: 'OSPC CHAMPIONSHIP S1',
+    killPts: 1,
+    placePts: '12,9,8,7,6,5,4,3,2,1,0,0',
+    stages: ['Group A', 'Grand Finals'],
+    activeStage: 'Group A',
+    teams: [
+      { id: 't1', name: 'TEAM ALPHA', logo: null },
+      { id: 't2', name: 'TEAM BRAVO', logo: null },
+      { id: 't3', name: 'TEAM OMEGA', logo: null }
+    ],
+    matches: [],
+    mvps: [],
+    layout: { ...DEFAULT_LAYOUT }
+  };
+
+  state.layout = { ...DEFAULT_LAYOUT, ...(state.layout || {}) };
+  if (!state.stages || state.stages.length === 0) state.stages = ['Group A', 'Grand Finals'];
+  if (!state.activeStage) state.activeStage = state.stages[0];
+  if (!state.mvps) state.mvps = [];
+
+  let tableBgImg = null;
+  let certBgImg = null;
+  const loadedLogos = {};
+
+  function saveAll() {
+    state.tourneyName = document.getElementById('tourneyName').value;
+    state.killPts = parseFloat(document.getElementById('killPts').value) || 0;
+    state.placePts = document.getElementById('placePts').value;
+    localStorage.setItem('ospcDataV2', JSON.stringify(state));
+    refreshUI();
+  }
+
+  function saveLayoutPreset() {
+    const L = state.layout;
+    L.tRowGap = parseFloat(document.getElementById('tRowGap').value) || 5.5;
+    L.tFontSize = parseInt(document.getElementById('tFontSize').value) || 28;
+    L.tFontFamily = document.getElementById('tFontFamily').value;
+    L.tColor = document.getElementById('tColor').value;
+    L.tShowRank = document.getElementById('tShowRank').checked;
+    L.tShowMatches = document.getElementById('tShowMatches').checked;
+    L.tShadow = document.getElementById('tShadow').checked;
+
+    L.cLogoSize = parseInt(document.getElementById('cLogoSize').value) || 160;
+    L.cFontSize = parseInt(document.getElementById('cFontSize').value) || 56;
+    L.cFontFamily = document.getElementById('cFontFamily').value;
+    L.cColor = document.getElementById('cColor').value;
+
+    localStorage.setItem('ospcDataV2', JSON.stringify(state));
+    alert('✅ OSPC Layout saved!');
+  }
+
+  function switchTab(id, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(id).classList.add('active');
+    if (id === 'poster') renderTablePoster();
+    if (id === 'cert') { updateCertRecipientList(); renderCert(); }
+  }
+
+  function addStage() {
+    const name = prompt('Enter new stage name (e.g. Group B, Semi-Finals):');
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    if (!state.stages.includes(clean)) state.stages.push(clean);
+    state.activeStage = clean;
+    saveAll();
+  }
+
+  function changeStage() {
+    state.activeStage = document.getElementById('stageSelect').value;
+    saveAll();
+    renderTablePoster();
+  }
+
+  function resizeImageToBase64(file, maxSize, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL('image/png'));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function addTeam() {
+    const nameInput = document.getElementById('newTeamName');
+    const logoInput = document.getElementById('newTeamLogo');
+    const name = nameInput.value.trim();
+    if (!name) return alert('Enter a team or player name');
+
+    const finishAdd = (logoData) => {
+      state.teams.push({ id: Date.now().toString(), name, logo: logoData });
+      nameInput.value = '';
+      logoInput.value = '';
+      saveAll();
+    };
+
+    if (logoInput.files && logoInput.files[0]) {
+      resizeImageToBase64(logoInput.files[0], 250, finishAdd);
+    } else {
+      finishAdd(null);
+    }
+  }
+
+  function deleteTeam(id) {
+    if (!confirm('Remove this team?')) return;
+    state.teams = state.teams.filter(t => t.id !== id);
+    saveAll();
+  }
+
+  function submitMatch() {
+    if (state.teams.length === 0) return alert('Add teams first!');
+    const stage = state.activeStage === 'ALL' ? state.stages[0] : state.activeStage;
+    const results = [];
+    state.teams.forEach(t => {
+      const rank = parseInt(document.getElementById('rank_' + t.id).value) || 0;
+      const kills = parseInt(document.getElementById('kills_' + t.id).value) || 0;
+      if (rank > 0 || kills > 0) {
+        results.push({ teamId: t.id, rank, kills });
+      }
+    });
+    if (results.length === 0) return alert('Enter at least one rank or kill.');
+
+    state.matches.push({ id: Date.now(), stage, results });
+
+    const mvpName = document.getElementById('mvpPlayerName').value.trim();
+    const mvpTeamId = document.getElementById('mvpPlayerTeam').value;
+    const mvpKills = parseInt(document.getElementById('mvpPlayerKills').value) || 0;
+    if (mvpName && mvpKills > 0) {
+      state.mvps.push({ stage, player: mvpName, teamId: mvpTeamId, kills: mvpKills });
+      document.getElementById('mvpPlayerName').value = '';
+      document.getElementById('mvpPlayerKills').value = '';
+    }
+
+    saveAll();
+    alert(`Match saved to ${stage}! Standings updated.`);
+  }
+
+  function deleteMatch(matchId) {
+    if (!confirm('Delete this match?')) return;
+    state.matches = state.matches.filter(m => m.id !== matchId);
+    saveAll();
+  }
+
+  function getStandings() {
+    const placeTable = state.placePts.split(',').map(x => parseFloat(x.trim()) || 0);
+    const killMultiplier = parseFloat(state.killPts) || 0;
+    const filterStage = state.activeStage;
+
+    const stats = state.teams.map(t => ({
+      ...t, matches: 0, wins: 0, placePts: 0, kills: 0, killPts: 0, total: 0
+    }));
+
+    state.matches.forEach(m => {
+      if (filterStage !== 'ALL' && (m.stage || state.stages[0]) !== filterStage) return;
+      m.results.forEach(r => {
+        const s = stats.find(x => x.id === r.teamId);
+        if (!s) return;
+        s.matches += 1;
+        if (r.rank === 1) s.wins += 1;
+        const pPts = (r.rank >= 1 && r.rank <= placeTable.length) ? placeTable[r.rank - 1] : 0;
+        const kPts = r.kills * killMultiplier;
+        s.placePts += pPts;
+        s.kills += r.kills;
+        s.killPts += kPts;
+        s.total += (pPts + kPts);
+      });
+    });
+
+    stats.sort((a, b) => b.total - a.total || b.wins - a.wins || b.kills - a.kills || b.placePts - a.placePts);
+    return stats;
+  }
+
+  function getMvpLeaderboard() {
+    const map = {};
+    state.mvps.forEach(entry => {
+      if (state.activeStage !== 'ALL' && entry.stage !== state.activeStage) return;
+      const key = entry.player.toUpperCase();
+      if (!map[key]) map[key] = { player: key, teamId: entry.teamId, kills: 0 };
+      map[key].kills += entry.kills;
+    });
+    return Object.values(map).sort((a, b) => b.kills - a.kills);
+  }
+
+  function refreshUI() {
+    document.getElementById('tourneyName').value = state.tourneyName;
+    document.getElementById('killPts').value = state.killPts;
+    document.getElementById('placePts').value = state.placePts;
+    document.getElementById('teamCount').innerText = state.teams.length;
+
+    const stageSel = document.getElementById('stageSelect');
+    stageSel.innerHTML = state.stages.map(st => `<option value="${st}">${st}</option>`).join('') +
+      `<option value="ALL">🏆 Combined Overall (All Stages)</option>`;
+    stageSel.value = state.activeStage;
+
+    const stageLabel = state.activeStage === 'ALL' ? 'Combined Overall' : state.activeStage;
+    document.getElementById('currentStageLabel').innerText = stageLabel;
+    document.getElementById('standingsStageTitle').innerText = stageLabel;
+
+    // Sync layout controls
+    const L = state.layout;
+    document.getElementById('tRowGap').value = L.tRowGap;
+    document.getElementById('tFontSize').value = L.tFontSize;
+    document.getElementById('tFontFamily').value = L.tFontFamily;
+    document.getElementById('tColor').value = L.tColor;
+    document.getElementById('tShowRank').checked = L.tShowRank;
+    document.getElementById('tShowMatches').checked = L.tShowMatches;
+    document.getElementById('tShadow').checked = L.tShadow;
+    document.getElementById('cLogoSize').value = L.cLogoSize;
+    document.getElementById('cFontSize').value = L.cFontSize;
+    document.getElementById('cFontFamily').value = L.cFontFamily;
+    document.getElementById('cColor').value = L.cColor;
+
+    state.teams.forEach(t => {
+      if (t.logo && !loadedLogos[t.id]) {
+        const img = new Image();
+        img.src = t.logo;
+        loadedLogos[t.id] = img;
+      }
+    });
+
+    document.getElementById('teamList').innerHTML = state.teams.map(t => `
+      <div class="team-item">
+        <div class="team-left">
+          ${t.logo ? `<img src="${t.logo}" class="logo-thumb">` : `<div class="logo-thumb">${t.name.slice(0,2).toUpperCase()}</div>`}
+          <strong>${t.name}</strong>
+        </div>
+        <button class="btn-red btn-sm" onclick="deleteTeam('${t.id}')">Delete</button>
+      </div>
+    `).join('');
+
+    document.getElementById('matchEntryList').innerHTML = state.teams.map(t => `
+      <div class="team-item">
+        <div class="team-left" style="flex:1.4;">
+          <strong>${t.name}</strong>
+        </div>
+        <div class="row" style="flex:1;">
+          <input type="number" id="rank_${t.id}" placeholder="Rank #">
+          <input type="number" id="kills_${t.id}" placeholder="Kills">
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('mvpPlayerTeam').innerHTML = state.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+    const visibleMatches = state.matches.filter(m => state.activeStage === 'ALL' || (m.stage || state.stages[0]) === state.activeStage);
+    document.getElementById('matchCount').innerText = visibleMatches.length;
+    document.getElementById('matchHistory').innerHTML = visibleMatches.map((m, i) => `
+      <div class="team-item">
+        <span><strong>#${i + 1}</strong> [${m.stage || state.stages[0]}] (${m.results.length} teams)</span>
+        <button class="btn-red btn-sm" onclick="deleteMatch(${m.id})">Remove</button>
+      </div>
+    `).join('');
+
+    const standings = getStandings();
+    document.getElementById('standingsBody').innerHTML = standings.map((s, i) => `
+      <tr>
+        <td><strong>#${i + 1}</strong></td>
+        <td class="team-col">
+          ${s.logo ? `<img src="${s.logo}" class="logo-thumb" style="width:22px;height:22px;">` : ''}
+          <span>${s.name}</span>
+        </td>
+        <td>${s.matches}</td>
+        <td>${s.wins}</td>
+        <td>${s.placePts}</td>
+        <td>${s.kills}</td>
+        <td style="color:var(--gold); font-weight:900;">${s.total}</td>
+      </tr>
+    `).join('');
+
+    const mvps = getMvpLeaderboard();
+    if (mvps.length > 0) {
+      const mvpTeam = state.teams.find(t => t.id === mvps[0].teamId);
+      document.getElementById('topMvpName').innerText = `${mvps[0].player} (${mvpTeam ? mvpTeam.name : ''})`;
+      document.getElementById('topMvpKills').innerText = `${mvps[0].kills} KILLS`;
+    } else {
+      document.getElementById('topMvpName').innerText = 'No MVP logged yet';
+      document.getElementById('topMvpKills').innerText = '0 KILLS';
+    }
+
+    updateCertRecipientList();
+  }
+
+  function updateCertRecipientList() {
+    const mode = document.getElementById('certMode').value;
+    const certSel = document.getElementById('certTeamSelect');
+    if (mode === 'mvp') {
+      const mvps = getMvpLeaderboard();
+      certSel.innerHTML = mvps.length
+        ? mvps.map((m, i) => `<option value="mvp_${i}">#${i+1} MVP: ${m.player} (${m.kills} Kills)</option>`).join('')
+        : `<option value="">No MVP logged yet</option>`;
+      document.getElementById('certAward').value = 'TOURNAMENT MVP - TOP FRAGGER';
+    } else {
+      const standings = getStandings();
+      certSel.innerHTML = standings.map((s, i) => `<option value="${s.id}">#${i+1} - ${s.name} (${s.total} pts)</option>`).join('');
+      document.getElementById('certAward').value = 'CHAMPIONS - 1ST PLACE';
+    }
+    renderCert();
+  }
+
+  function loadTemplate(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        if (type === 'table') {
+          tableBgImg = img;
+          const c = document.getElementById('tableCanvas');
+          c.width = img.width;
+          c.height = img.height;
+          renderTablePoster();
+        } else {
+          certBgImg = img;
+          const c = document.getElementById('certCanvas');
+          c.width = img.width;
+          c.height = img.height;
+          renderCert();
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function getCanvasPct(canvas, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * 100,
+      y: ((clientY - rect.top) / rect.height) * 100
+    };
+  }
+
+  // --- POINT TABLE TOUCH DRAG ---
+  let activeTableDrag = null;
+  let dragStartPct = { x: 0, y: 0 };
+  let initialColVal = 0;
+  let initialStartY = 0;
+
+  const tableCanvas = document.getElementById('tableCanvas');
+  tableCanvas.addEventListener('pointerdown', (e) => {
+    tableCanvas.setPointerCapture(e.pointerId);
+    const pct = getCanvasPct(tableCanvas, e.clientX, e.clientY);
+    dragStartPct = pct;
+    initialStartY = state.layout.tStartY;
+
+    const cols = [
+      { key: 'tRankX', label: 'Rank (#) Column', val: state.layout.tRankX },
+      { key: 'tLogoX', label: 'Team Logo Column', val: state.layout.tLogoX },
+      { key: 'tNameX', label: 'Team Name Column', val: state.layout.tNameX },
+      { key: 'tMatchX', label: 'Matches (M) Column', val: state.layout.tMatchX },
+      { key: 'tWinX', label: 'Wins Column', val: state.layout.tWinX },
+      { key: 'tPlaceX', label: 'Placement Pts Column', val: state.layout.tPlaceX },
+      { key: 'tKillX', label: 'Kills Column', val: state.layout.tKillX },
+      { key: 'tTotalX', label: 'Total Pts Column', val: state.layout.tTotalX }
+    ];
+    let closest = cols[0];
+    let minDiff = 999;
+    cols.forEach(c => {
+      const diff = Math.abs(pct.x - c.val);
+      if (diff < minDiff) { minDiff = diff; closest = c; }
+    });
+
+    activeTableDrag = closest;
+    initialColVal = closest.val;
+    document.getElementById('tableDragStatus').innerText = `Moving: ${closest.label} + Table Y`;
+    renderTablePoster();
+  });
+
+  tableCanvas.addEventListener('pointermove', (e) => {
+    if (!activeTableDrag) return;
+    const pct = getCanvasPct(tableCanvas, e.clientX, e.clientY);
+    state.layout[activeTableDrag.key] = Math.max(2, Math.min(98, initialColVal + (pct.x - dragStartPct.x)));
+    state.layout.tStartY = Math.max(5, Math.min(90, initialStartY + (pct.y - dragStartPct.y)));
+    renderTablePoster();
+  });
+
+  tableCanvas.addEventListener('pointerup', () => {
+    activeTableDrag = null;
+    document.getElementById('tableDragStatus').innerText = '👆 Touch & drag any column, rank #, or row vertically/horizontally';
+    renderTablePoster();
+  });
+
+  function renderTablePoster() {
+    const canvas = document.getElementById('tableCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const L = state.layout;
+
+    L.tRowGap = parseFloat(document.getElementById('tRowGap').value) || 5.5;
+    L.tFontSize = parseInt(document.getElementById('tFontSize').value) || 28;
+    L.tFontFamily = document.getElementById('tFontFamily').value;
+    L.tColor = document.getElementById('tColor').value;
+    L.tShowRank = document.getElementById('tShowRank').checked;
+    L.tShowMatches = document.getElementById('tShowMatches').checked;
+    L.tShadow = document.getElementById('tShadow').checked;
+
+    ctx.clearRect(0, 0, W, H);
+    if (tableBgImg) {
+      ctx.drawImage(tableBgImg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = `bold 46px ${L.tFontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${state.tourneyName} — ${state.activeStage.toUpperCase()}`, W / 2, H * 0.13);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '22px sans-serif';
+      ctx.fillText('(Upload your Canva PNG template above)', W / 2, H * 0.17);
+    }
+
+    if (activeTableDrag) {
+      const guideX = (L[activeTableDrag.key] / 100) * W;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 10]);
+      ctx.beginPath();
+      ctx.moveTo(guideX, 0);
+      ctx.lineTo(guideX, H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.shadowColor = L.tShadow ? 'rgba(0,0,0,0.85)' : 'transparent';
+    ctx.shadowBlur = L.tShadow ? 6 : 0;
+    ctx.shadowOffsetX = L.tShadow ? 2 : 0;
+    ctx.shadowOffsetY = L.tShadow ? 2 : 0;
+
+    const standings = getStandings();
+    const startY = (L.tStartY / 100) * H;
+    const rowGap = (L.tRowGap / 100) * H;
+
+    ctx.fillStyle = L.tColor;
+    ctx.font = `bold ${L.tFontSize}px ${L.tFontFamily}`;
+    ctx.textBaseline = 'middle';
+
+    standings.slice(0, 12).forEach((s, idx) => {
+      const y = startY + (idx * rowGap);
+      const logoSize = L.tFontSize * 1.4;
+
+      if (L.tShowRank) {
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${idx + 1}`, (L.tRankX / 100) * W, y);
+      }
+
+      const lx = (L.tLogoX / 100) * W;
+      if (loadedLogos[s.id]) {
+        ctx.drawImage(loadedLogos[s.id], lx - logoSize/2, y - logoSize/2, logoSize, logoSize);
+      } else {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(lx, y, logoSize/2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = L.tColor;
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillText(s.name.toUpperCase(), (L.tNameX / 100) * W, y);
+
+      ctx.textAlign = 'center';
+      if (L.tShowMatches) ctx.fillText(s.matches, (L.tMatchX / 100) * W, y);
+      ctx.fillText(s.wins, (L.tWinX / 100) * W, y);
+      ctx.fillText(s.placePts, (L.tPlaceX / 100) * W, y);
+      ctx.fillText(s.kills, (L.tKillX / 100) * W, y);
+      ctx.fillText(s.total, (L.tTotalX / 100) * W, y);
+    });
+
+    ctx.shadowColor = 'transparent';
+  }
+
+  // --- CERTIFICATE TOUCH DRAG ---
+  let activeCertDrag = null;
+  let certDragOffset = { x: 0, y: 0 };
+
+  const certCanvas = document.getElementById('certCanvas');
+  certCanvas.addEventListener('pointerdown', (e) => {
+    certCanvas.setPointerCapture(e.pointerId);
+    const pct = getCanvasPct(certCanvas, e.clientX, e.clientY);
+    const L = state.layout;
+
+    const items = [
+      { keyX: 'cLogoX', keyY: 'cLogoY', label: 'Logo', x: L.cLogoX, y: L.cLogoY },
+      { keyX: 'cNameX', keyY: 'cNameY', label: 'Recipient Name', x: L.cNameX, y: L.cNameY },
+      { keyX: 'cAwardX', keyY: 'cAwardY', label: 'Award Title', x: L.cAwardX, y: L.cAwardY }
+    ];
+
+    let closest = items[0];
+    let minDist = 999;
+    items.forEach(item => {
+      const d = Math.hypot(pct.x - item.x, pct.y - item.y);
+      if (d < minDist) { minDist = d; closest = item; }
+    });
+
+    activeCertDrag = closest;
+    certDragOffset = { x: closest.x - pct.x, y: closest.y - pct.y };
+    document.getElementById('certDragStatus').innerText = `Moving: ${closest.label}`;
+    renderCert();
+  });
+
+  certCanvas.addEventListener('pointermove', (e) => {
+    if (!activeCertDrag) return;
+    const pct = getCanvasPct(certCanvas, e.clientX, e.clientY);
+    state.layout[activeCertDrag.keyX] = Math.max(5, Math.min(95, pct.x + certDragOffset.x));
+    state.layout[activeCertDrag.keyY] = Math.max(5, Math.min(95, pct.y + certDragOffset.y));
+    renderCert();
+  });
+
+  certCanvas.addEventListener('pointerup', () => {
+    activeCertDrag = null;
+    document.getElementById('certDragStatus').innerText = '👆 Touch & drag Logo, Name, or Award Title on the preview';
+    renderCert();
+  });
+
+  function renderCert() {
+    const canvas = document.getElementById('certCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const L = state.layout;
+
+    L.cLogoSize = parseInt(document.getElementById('cLogoSize').value) || 160;
+    L.cFontSize = parseInt(document.getElementById('cFontSize').value) || 56;
+    L.cFontFamily = document.getElementById('cFontFamily').value;
+    L.cColor = document.getElementById('cColor').value;
+
+    ctx.clearRect(0, 0, W, H);
+    if (certBgImg) {
+      ctx.drawImage(certBgImg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 20;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold 50px ${L.cFontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('OSPC CERTIFICATE OF ACHIEVEMENT', W / 2, H * 0.2);
+    }
+
+    const mode = document.getElementById('certMode').value;
+    const val = document.getElementById('certTeamSelect').value;
+    let displayName = 'WINNER TEAM';
+    let logoId = '';
+
+    if (mode === 'mvp') {
+      const idx = parseInt(val.replace('mvp_', '')) || 0;
+      const mvps = getMvpLeaderboard();
+      if (mvps[idx]) {
+        const tm = state.teams.find(t => t.id === mvps[idx].teamId);
+        displayName = `${mvps[idx].player} (${mvps[idx].kills} KILLS)`;
+        logoId = tm ? tm.id : '';
+      }
+    } else {
+      const team = state.teams.find(t => t.id === val);
+      if (team) { displayName = team.name; logoId = team.id; }
+    }
+
+    const award = document.getElementById('certAward').value;
+    const logoX = (L.cLogoX / 100) * W;
+    const logoY = (L.cLogoY / 100) * H;
+    const nameX = (L.cNameX / 100) * W;
+    const nameY = (L.cNameY / 100) * H;
+    const awardX = (L.cAwardX / 100) * W;
+    const awardY = (L.cAwardY / 100) * H;
+
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 8;
+
+    if (loadedLogos[logoId]) {
+      ctx.drawImage(loadedLogos[logoId], logoX - (L.cLogoSize / 2), logoY - (L.cLogoSize / 2), L.cLogoSize, L.cLogoSize);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = L.cColor;
+    ctx.font = `bold ${L.cFontSize}px ${L.cFontFamily}`;
+    ctx.fillText(displayName.toUpperCase(), nameX, nameY);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.round(L.cFontSize * 0.55)}px ${L.cFontFamily}`;
+    ctx.fillText(award.toUpperCase(), awardX, awardY);
+    ctx.shadowColor = 'transparent';
+  }
+
+  function downloadCanvas(canvasId, filename) {
+    const canvas = document.getElementById(canvasId);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function shareCanvas(canvasId, filename) {
+    const canvas = document.getElementById(canvasId);
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'OSPC Standings' });
+      } else {
+        downloadCanvas(canvasId, filename);
+      }
+    });
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.download = `OSPC_Backup_${new Date().toISOString().slice(0,10)}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        state = JSON.parse(e.target.result);
+        localStorage.setItem('ospcDataV2', JSON.stringify(state));
+        refreshUI();
+        alert('✅ OSPC Tournament Backup restored!');
+      } catch (err) {
+        alert('Invalid backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAllData() {
+    if (confirm('Reset all OSPC teams, stages, and matches?')) {
+      localStorage.removeItem('ospcDataV2');
+      location.reload();
+    }
+  }
+
+  refreshUI();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+</body>
+</html>
